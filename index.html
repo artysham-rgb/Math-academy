@@ -1,99 +1,48 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MATH ACADEMY</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101522">
+  <title>MATH ACADEMY — Математическая академия</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header class="header">
-        <div class="logo">MATH <span>ACADEMY</span></div>
-        <button class="menu-button" id="menuButton">☰</button>
-    </header>
-    <nav class="sidebar" id="sidebar">
-        <a href="#home">Главная</a>
-        <a href="#faculties">Факультеты</a>
-        <a href="#progress">Мой прогресс</a>
-        <a href="#about">О проекте</a>
-    </nav>
-    <main>
-        <section class="hero" id="home">
-            <p class="eyebrow">ТВОЯ МАТЕМАТИЧЕСКАЯ ПЛАТФОРМА</p>
-            <h1>Математика<br><span>без границ.</span></h1>
-            <p class="description">
-                От школьной программы до университетского уровня.
-                Изучай теорию, решай задачи и проверяй свои знания.
-            </p>
-            <a href="#faculties" class="main-button">Начать обучение →</a>
-        </section>
-        <section class="section" id="faculties">
-            <div class="section-heading">
-                <p class="eyebrow">ТВОЯ ПРОГРАММА</p>
-                <h2>Факультеты</h2>
-                <p>Выбери направление и начни изучение.</p>
-            </div>
-            <div class="faculty-grid">
-                <article class="faculty-card">
-                    <span>01</span><h3>Алгебра</h3>
-                    <p>Уравнения, функции, выражения и числа.</p>
-                    <button onclick="openFaculty('algebra')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>02</span><h3>Геометрия</h3>
-                    <p>Фигуры, доказательства, площади и объёмы.</p>
-                    <button onclick="openFaculty('geometry')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>03</span><h3>Тригонометрия</h3>
-                    <p>Синусы, косинусы и тригонометрические функции.</p>
-                    <button onclick="openFaculty('trigonometry')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>04</span><h3>Математический анализ</h3>
-                    <p>Пределы, производные и интегралы.</p>
-                    <button onclick="openFaculty('analysis')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>05</span><h3>Линейная алгебра</h3>
-                    <p>Векторы, матрицы и системы уравнений.</p>
-                    <button onclick="openFaculty('linear-algebra')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>06</span><h3>Вероятность и статистика</h3>
-                    <p>Случайные события, данные и распределения.</p>
-                    <button onclick="openFaculty('probability')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>07</span><h3>Олимпиадная математика</h3>
-                    <p>Нестандартные задачи и математическая логика.</p>
-                    <button onclick="openFaculty('olympiad')">Открыть →</button>
-                </article>
-                <article class="faculty-card">
-                    <span>08</span><h3>Прикладная математика</h3>
-                    <p>Математика в науке, технологиях и жизни.</p>
-                    <button onclick="openFaculty('applied')">Открыть →</button>
-                </article>
-            </div>
-        </section>
-        <section class="section progress-section" id="progress">
-            <p class="eyebrow">ТВОЙ РЕЗУЛЬТАТ</p>
-            <h2>Мой прогресс</h2>
-            <p>Здесь будут сохраняться изученные темы и результаты заданий.</p>
-            <div class="progress-bar">
-                <div class="progress-fill" id="progressFill"></div>
-            </div>
-            <p id="progressText">Изучено тем: 0</p>
-        </section>
-        <section class="section about" id="about">
-            <h2>Знания — это система.</h2>
-            <p>MATH ACADEMY — единая образовательная платформа для изучения математики от основ до высших разделов.</p>
-        </section>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">∑</div>
+        <div>
+          <b>MATH ACADEMY</b>
+          <small>Твоя математическая платформа</small>
+        </div>
+      </div>
+      <nav>
+        <button class="nav-link active" data-page="home">⌂ <span>Главная</span></button>
+        <button class="nav-link" data-page="faculties">▦ <span>Факультеты</span></button>
+        <button class="nav-link" data-page="progress">◴ <span>Мой прогресс</span></button>
+        <button class="nav-link" data-page="about">ⓘ <span>О платформе</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span> Локальный профиль
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="menuButton" aria-label="Открыть меню">☰</button>
+        <div class="breadcrumb" id="breadcrumb">Главная</div>
+        <div class="top-actions">
+          <span class="level-pill">MATH / LEARN</span>
+        </div>
+      </header>
+      <div id="view" class="view"></div>
+      <footer>
+        MATH ACADEMY
+        <span>Учись. Решай. Развивайся.</span>
+      </footer>
     </main>
-    <footer>MATH ACADEMY © 2026</footer>
-    <script src="script.js"></script>
-    <script src="data.js"></script>
-    <script src="lessons.js"></script>
-    <script src="app.js"></script>
+  </div>
+  <script src="app.js"></script>
 </body>
 </html>
