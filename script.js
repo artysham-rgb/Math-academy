@@ -2,19 +2,17 @@
 // Бургер-меню
 const menuButton = document.getElementById("menuButton");
 const sidebar = document.getElementById("sidebar");
-menuButton.addEventListener("click", () => {
-    sidebar.classList.toggle("active");
-});
+if (menuButton && sidebar) {
+    menuButton.addEventListener("click", () => {
+        sidebar.classList.toggle("active");
+    });
+}
 // Закрытие меню после перехода
 document.querySelectorAll(".sidebar a").forEach(link => {
     link.addEventListener("click", () => {
-        sidebar.classList.remove("active");
+        sidebar?.classList.remove("active");
     });
 });
-// Открытие факультетов
-function openFaculty(name) {
-    alert(`Факультет «${name}» скоро откроется!`);
-}
 // Прогресс пользователя
 function updateProgress() {
     const completedTopics = JSON.parse(
@@ -25,10 +23,15 @@ function updateProgress() {
         100,
         Math.round(completedTopics.length / totalTopics * 100)
     );
-    document.getElementById("progressFill").style.width =
-        progress + "%";
-    document.getElementById("progressText").textContent =
-        `Изучено тем: ${completedTopics.length}`;
+    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+    if (progressFill) {
+        progressFill.style.width = progress + "%";
+    }
+    if (progressText) {
+        progressText.textContent =
+            `Изучено тем: ${completedTopics.length}`;
+    }
 }
 // Отметить тему как изученную
 function completeTopic(topic) {
@@ -44,5 +47,5 @@ function completeTopic(topic) {
     }
     updateProgress();
 }
-// Запуск
 updateProgress();
+console.log("MATH ACADEMY: script.js загружен");
