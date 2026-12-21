@@ -1,51 +1,427 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#10131c">
-    <meta name="description" content="MATH ACADEMY — интерактивная академия математики">
-    <title>MATH ACADEMY</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="MATH ACADEMY — современная образовательная платформа для изучения математики.">
+  <meta name="author" content="MATH ACADEMY">
+
+  <title>MATH ACADEMY — Академия математики</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <div id="academyApp">
-        <header class="topbar">
-            <button id="menuButton" class="menu-button" aria-label="Открыть меню">☰</button>
-            <a class="brand" href="#" data-page="home">
-                <span class="brand-mark">M</span>
-                <span>MATH <b>ACADEMY</b></span>
-            </a>
-            <div class="topbar-right">
-                <span class="status-dot"></span>
-                <span class="topbar-label">ТВОЯ МАТЕМАТИКА</span>
+
+  <!-- APP LOADER -->
+  <div class="app-loader" id="appLoader">
+    <div class="loader-logo">MATH<span>ACADEMY</span></div>
+    <div class="loader-line"></div>
+    <p>Подготавливаем академию...</p>
+  </div>
+
+  <!-- APPLICATION -->
+  <div class="app" id="app">
+
+    <!-- MOBILE OVERLAY -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-top">
+
+        <a href="#" class="brand" data-page="home" aria-label="MATH ACADEMY — главная">
+          <div class="brand-symbol">M</div>
+          <div class="brand-text">
+            <strong>MATH</strong>
+            <span>ACADEMY</span>
+          </div>
+        </a>
+
+        <button class="sidebar-close" id="sidebarClose" aria-label="Закрыть меню">
+          &times;
+        </button>
+
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="profile-avatar" id="profileAvatar">S</div>
+        <div class="profile-info">
+          <strong id="profileName">Студент</strong>
+          <span>Ученик академии</span>
+        </div>
+        <button class="profile-menu-button" id="profileMenuButton" aria-label="Настройки профиля">
+          ···
+        </button>
+      </div>
+
+      <nav class="sidebar-navigation" aria-label="Главная навигация">
+
+        <div class="nav-section">
+          <span class="nav-section-title">ОСНОВНОЕ</span>
+
+          <button class="nav-link active" data-page="home">
+            <span class="nav-icon">⌂</span>
+            <span>Главная</span>
+          </button>
+
+          <button class="nav-link" data-page="courses">
+            <span class="nav-icon">▦</span>
+            <span>Факультеты</span>
+          </button>
+
+          <button class="nav-link" data-page="my-learning">
+            <span class="nav-icon">▤</span>
+            <span>Моё обучение</span>
+          </button>
+
+          <button class="nav-link" data-page="progress">
+            <span class="nav-icon">◷</span>
+            <span>Мой прогресс</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-title">ПРОВЕРКА ЗНАНИЙ</span>
+
+          <button class="nav-link" data-page="practice">
+            <span class="nav-icon">✎</span>
+            <span>Практика</span>
+          </button>
+
+          <button class="nav-link" data-page="exams">
+            <span class="nav-icon">✓</span>
+            <span>Экзамены</span>
+          </button>
+
+          <button class="nav-link" data-page="olympiad">
+            <span class="nav-icon">✧</span>
+            <span>Олимпиадные задачи</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-title">АККАУНТ</span>
+
+          <button class="nav-link" data-page="achievements">
+            <span class="nav-icon">◇</span>
+            <span>Достижения</span>
+          </button>
+
+          <button class="nav-link" data-page="notes">
+            <span class="nav-icon">▧</span>
+            <span>Мои заметки</span>
+          </button>
+
+          <button class="nav-link" data-page="settings">
+            <span class="nav-icon">⚙</span>
+            <span>Настройки</span>
+          </button>
+        </div>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <div class="sidebar-help-card">
+          <div class="help-card-icon">?</div>
+          <strong>Нужна помощь?</strong>
+          <p>Изучай математику последовательно и не бойся сложных задач.</p>
+          <button data-page="help" class="help-card-button">
+            Подробнее →
+          </button>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>MATH ACADEMY</span>
+          <span>VERSION 1.0</span>
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-wrapper">
+
+      <!-- HEADER -->
+      <header class="topbar">
+
+        <div class="topbar-left">
+
+          <button class="menu-button" id="menuButton" aria-label="Открыть меню">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
+          <div class="breadcrumb" id="breadcrumb">
+            <span>Академия</span>
+            <span class="breadcrumb-divider">/</span>
+            <strong>Главная</strong>
+          </div>
+
+        </div>
+
+        <div class="topbar-right">
+
+          <div class="search-box" id="searchBox">
+            <span class="search-icon">⌕</span>
+            <input
+              type="search"
+              id="globalSearch"
+              placeholder="Найти курс или урок..."
+              autocomplete="off"
+            >
+            <kbd>⌘ K</kbd>
+          </div>
+
+          <button class="icon-button" id="notificationButton" aria-label="Уведомления">
+            ♧
+            <span class="notification-indicator"></span>
+          </button>
+
+          <button class="header-profile" id="headerProfileButton">
+            <div class="header-avatar" id="headerAvatar">S</div>
+            <span id="headerProfileName">Студент</span>
+            <span class="header-chevron">⌄</span>
+          </button>
+
+        </div>
+
+      </header>
+
+      <!-- PAGE CONTENT -->
+      <main class="main-content" id="mainContent">
+
+        <div id="academyApp">
+
+          <!-- HOME PAGE -->
+          <section class="page page-home" id="homePage">
+
+            <div class="welcome-section">
+              <div class="welcome-text">
+                <span class="eyebrow">ТВОЯ ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА</span>
+                <h1>Добро пожаловать в <span>академию.</span></h1>
+                <p>Изучай математику глубже, развивай мышление и достигай новых результатов.</p>
+              </div>
+
+              <div class="welcome-date" id="welcomeDate"></div>
             </div>
-        </header>
-        <aside id="sidebar" class="sidebar">
-            <div class="sidebar-heading">ОБУЧЕНИЕ</div>
-            <nav class="sidebar-nav">
-                <button class="nav-link active" data-page="home">⌂ <span>Главная</span></button>
-                <button class="nav-link" data-page="courses">▤ <span>Курсы</span></button>
-                <button class="nav-link" data-page="progress">◷ <span>Мой прогресс</span></button>
-                <button class="nav-link" data-page="exam">▣ <span>Экзамены</span></button>
-                <button class="nav-link" data-page="advanced">✦ <span>Продвинутый уровень</span></button>
-            </nav>
-            <div class="sidebar-bottom">
-                <div class="sidebar-mini-card">
-                    <span class="mini-icon">∑</span>
-                    <b>Думай глубже.</b>
-                    <p>Математика начинается с понимания.</p>
+
+            <!-- QUICK STATS -->
+            <div class="stats-grid">
+
+              <article class="stat-card">
+                <div class="stat-card-top">
+                  <span>Пройдено уроков</span>
+                  <span class="stat-icon">▤</span>
                 </div>
-                <div class="sidebar-version">MATH ACADEMY · VERSION 2.0</div>
+                <strong id="statLessons">0</strong>
+                <small>Всего завершено</small>
+              </article>
+
+              <article class="stat-card">
+                <div class="stat-card-top">
+                  <span>Время обучения</span>
+                  <span class="stat-icon">◷</span>
+                </div>
+                <strong id="statTime">0 ч</strong>
+                <small>Общее время занятий</small>
+              </article>
+
+              <article class="stat-card">
+                <div class="stat-card-top">
+                  <span>Средний результат</span>
+                  <span class="stat-icon">↗</span>
+                </div>
+                <strong id="statAccuracy">0%</strong>
+                <small>Точность выполнения</small>
+              </article>
+
+              <article class="stat-card">
+                <div class="stat-card-top">
+                  <span>Достижения</span>
+                  <span class="stat-icon">◇</span>
+                </div>
+                <strong id="statAchievements">0</strong>
+                <small>Получено наград</small>
+              </article>
+
             </div>
-        </aside>
-        <main id="mainContent" class="main-content">
-            <div id="pageContainer">
-                <div class="loading-screen">Загрузка академии...</div>
-            </div>
-        </main>
+
+            <!-- CONTINUE LEARNING -->
+            <section class="dashboard-section">
+
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">ТВОЙ ПУТЬ</span>
+                  <h2>Продолжить обучение</h2>
+                </div>
+                <button class="text-button" data-page="my-learning">
+                  Все занятия →
+                </button>
+              </div>
+
+              <div id="continueLearning" class="continue-learning">
+                <div class="empty-state">
+                  <div class="empty-state-icon">▤</div>
+                  <h3>Пока нет активных уроков</h3>
+                  <p>Выбери факультет и начни своё обучение.</p>
+                  <button class="primary-button" data-page="courses">
+                    Перейти к факультетам
+                  </button>
+                </div>
+              </div>
+
+            </section>
+
+            <!-- FACULTIES -->
+            <section class="dashboard-section">
+
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">НАПРАВЛЕНИЯ</span>
+                  <h2>Факультеты академии</h2>
+                </div>
+                <button class="text-button" data-page="courses">
+                  Все факультеты →
+                </button>
+              </div>
+
+              <div class="faculty-grid" id="homeFacultyGrid">
+
+                <article class="faculty-card" data-course="algebra">
+                  <div class="faculty-card-icon">∑</div>
+                  <span class="faculty-number">01</span>
+                  <h3>Алгебра</h3>
+                  <p>Выражения, уравнения, функции и многочлены.</p>
+                  <span class="faculty-card-footer">5–11 классы →</span>
+                </article>
+
+                <article class="faculty-card" data-course="geometry">
+                  <div class="faculty-card-icon">△</div>
+                  <span class="faculty-number">02</span>
+                  <h3>Геометрия</h3>
+                  <p>Фигуры, доказательства, площади и объёмы.</p>
+                  <span class="faculty-card-footer">5–11 классы →</span>
+                </article>
+
+                <article class="faculty-card" data-course="trigonometry">
+                  <div class="faculty-card-icon">sin</div>
+                  <span class="faculty-number">03</span>
+                  <h3>Тригонометрия</h3>
+                  <p>Тригонометрические функции и уравнения.</p>
+                  <span class="faculty-card-footer">8–11 классы →</span>
+                </article>
+
+                <article class="faculty-card" data-course="analysis">
+                  <div class="faculty-card-icon">∫</div>
+                  <span class="faculty-number">04</span>
+                  <h3>Математический анализ</h3>
+                  <p>Пределы, производные и интегралы.</p>
+                  <span class="faculty-card-footer">Продвинутый уровень →</span>
+                </article>
+
+                <article class="faculty-card" data-course="linear-algebra">
+                  <div class="faculty-card-icon">Aᵀ</div>
+                  <span class="faculty-number">05</span>
+                  <h3>Линейная алгебра</h3>
+                  <p>Векторы, матрицы и линейные системы.</p>
+                  <span class="faculty-card-footer">Продвинутый уровень →</span>
+                </article>
+
+                <article class="faculty-card" data-course="probability">
+                  <div class="faculty-card-icon">%</div>
+                  <span class="faculty-number">06</span>
+                  <h3>Теория вероятностей</h3>
+                  <p>Вероятность, статистика и комбинаторика.</p>
+                  <span class="faculty-card-footer">5–11 классы →</span>
+                </article>
+
+                <article class="faculty-card" data-course="olympiad">
+                  <div class="faculty-card-icon">✧</div>
+                  <span class="faculty-number">07</span>
+                  <h3>Олимпиадная математика</h3>
+                  <p>Логика, нестандартные задачи и доказательства.</p>
+                  <span class="faculty-card-footer">Все уровни →</span>
+                </article>
+
+                <article class="faculty-card" data-course="applied">
+                  <div class="faculty-card-icon">⌁</div>
+                  <span class="faculty-number">08</span>
+                  <h3>Прикладная математика</h3>
+                  <p>Моделирование, расчёты и реальные задачи.</p>
+                  <span class="faculty-card-footer">Все уровни →</span>
+                </article>
+
+              </div>
+
+            </section>
+
+            <!-- RECENT ACTIVITY -->
+            <section class="dashboard-section">
+
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">ИСТОРИЯ</span>
+                  <h2>Последняя активность</h2>
+                </div>
+              </div>
+
+              <div class="activity-panel" id="recentActivity">
+                <div class="activity-empty">
+                  Здесь появятся результаты твоих занятий.
+                </div>
+              </div>
+
+            </section>
+
+          </section>
+
+          <!-- DYNAMIC PAGES -->
+          <section class="dynamic-page" id="dynamicPage" hidden>
+            <div id="dynamicPageContent"></div>
+          </section>
+
+        </div>
+
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="main-footer">
+        <div class="footer-brand">MATH<span>ACADEMY</span></div>
+        <p>Образование — это инвестиция в мышление.</p>
+        <span class="footer-copyright">© 2026 MATH ACADEMY</span>
+      </footer>
+
     </div>
-    <script src="lessons.js"></script>
-    <script src="app.js"></script>
+
+  </div>
+
+  <!-- GLOBAL MODAL -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal-window" id="modalWindow" role="dialog" aria-modal="true">
+      <button class="modal-close" id="modalClose" aria-label="Закрыть окно">
+        &times;
+      </button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- SCRIPTS -->
+  <script src="lessons.js"></script>
+  <script src="app.js"></script>
+
 </body>
 </html>
