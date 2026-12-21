@@ -1,8 +1,8 @@
 // ==========================================
 // MATH ACADEMY — ОСНОВНОЕ ПРИЛОЖЕНИЕ
 // ==========================================
-const app = document.getElementById("academyApp")
-    || document.createElement("div");
+const app = document.getElementById("academyApp") ||
+    document.createElement("div");
 app.id = "academyApp";
 app.className = "academy-app";
 if (!app.parentElement) {
@@ -10,10 +10,29 @@ if (!app.parentElement) {
 }
 let currentFaculty = null;
 let currentLevel = null;
+let currentLessonTopic = null;
+// ==========================================
+// ПРОВЕРКА ДАННЫХ
+// ==========================================
+function checkData() {
+    if (typeof academyData === "undefined") {
+        app.innerHTML = "<h2>Ошибка: не загружен data.js</h2>";
+        return false;
+    }
+    if (typeof lessonsData === "undefined") {
+        app.innerHTML = "<h2>Ошибка: не загружен lessons.js</h2>";
+        return false;
+    }
+    return true;
+}
 // ==========================================
 // ФАКУЛЬТЕТЫ
 // ==========================================
 function showFaculties() {
+    if (!checkData()) return;
+    currentFaculty = null;
+    currentLevel = null;
+    currentLessonTopic = null;
     app.innerHTML = `
         <div class="academy-header">
             <p class="eyebrow">ОБРАЗОВАТЕЛЬНАЯ ПРОГРАММА</p>
@@ -37,9 +56,21 @@ function showFaculties() {
 // ==========================================
 // ВЫБОР ФАКУЛЬТЕТА
 // ==========================================
-function showFaculty(id) {
-    currentFaculty = academyData.find(item => item.id === id);
-    if (!currentFaculty) return;
+function showFaculty(value) {
+    if (!checkData()) return;
+    // Поддерживаем и ID, и русское название
+    currentFaculty = academyData.find(item =>
+        item.id === value || item.name === value
+    );
+    if (!currentFaculty) {
+        app.innerHTML = `
+            <h2>Факультет не найден</h2>
+            <button onclick="showFaculties()">Назад</button>
+        `;
+        return;
+    }
+    currentLevel = null;
+    currentLessonTopic = null;
     app.innerHTML = `
         <button class="back-button" onclick="showFaculties()">
             ← Факультеты
@@ -62,10 +93,13 @@ function showFaculty(id) {
     app.scrollIntoView({ behavior: "smooth" });
 }
 // ==========================================
-// ВЫБОР УРОВНЯ
+// ВЫБОР КЛАССА / УРОВНЯ
 // ==========================================
 function showLevel(index) {
+    if (!currentFaculty) return;
     currentLevel = currentFaculty.levels[index];
+    if (!currentLevel) return;
+    currentLessonTopic = null;
     app.innerHTML = `
         <button class="back-button"
             onclick="showFaculty('${currentFaculty.id}')">
@@ -92,14 +126,18 @@ function showLevel(index) {
     app.scrollIntoView({ behavior: "smooth" });
 }
 // ==========================================
-// ОТКРЫТИЕ УРОКА
+// ОТКРЫТИЕ ТЕМЫ
 // ==========================================
 function openTopic(index) {
+    if (!currentLevel) return;
     const topic = currentLevel.topics[index];
+    if (!topic) return;
+    currentLessonTopic = topic;
     const lesson = lessonsData[topic];
     if (!lesson) {
         app.innerHTML = `
-            <button class="back-button" onclick="showLevel(${currentFaculty.levels.indexOf(currentLevel)})">
+            <button class="back-button"
+                onclick="showLevel(${currentFaculty.levels.indexOf(currentLevel)})">
                 ← К темам
             </button>
             <div class="academy-header">
@@ -110,12 +148,12 @@ function openTopic(index) {
         `;
         return;
     }
-    renderLesson(lesson, index);
+    renderLesson(lesson);
 }
 // ==========================================
 // ОТОБРАЖЕНИЕ УРОКА
 // ==========================================
-function renderLesson(lesson, topicIndex) {
+function renderLesson(lesson) {
     const theoryHTML = lesson.theory.map(item => `
         <article class="lesson-block">
             <h3>${item.heading}</h3>
@@ -171,14 +209,22 @@ function renderLesson(lesson, topicIndex) {
             ← К темам
         </button>
         <div class="academy-header lesson-title">
-            <p class="eyebrow">${currentFaculty.name} / ${currentLevel.name}</p>
+            <p class="eyebrow">
+                ${currentFaculty.name} / ${currentLevel.name}
+            </p>
             <h2>${lesson.title}</h2>
             <p>${lesson.description}</p>
         </div>
         <div class="lesson-tabs">
-            <button onclick="showLessonSection('theory')">Теория</button>
-            <button onclick="showLessonSection('examples')">Примеры</button>
-            <button onclick="showLessonSection('practice')">Практика</button>
+            <button onclick="showLessonSection('theory')">
+                Теория
+            </button>
+            <button onclick="showLessonSection('examples')">
+                Примеры
+            </button>
+            <button onclick="showLessonSection('practice')">
+                Практика
+            </button>
         </div>
         <section id="theory" class="lesson-section">
             <h2>Теория</h2>
@@ -200,7 +246,7 @@ function renderLesson(lesson, topicIndex) {
     app.scrollIntoView({ behavior: "smooth" });
 }
 // ==========================================
-// ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ УРОКА
+// ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ
 // ==========================================
 function showLessonSection(sectionId) {
     const section = document.getElementById(sectionId);
@@ -219,57 +265,61 @@ function normalizeAnswer(value) {
         .replace(/,/g, ";");
 }
 function checkAnswer(index) {
-    const topic = currentLevel.topics.find(
-        item => lessonsData[item]
-    );
-    const lesson = lessonsData[topic];
+    if (!currentLessonTopic) return;
+    const lesson = lessonsData[currentLessonTopic];
+    if (!lesson) return;
     const exercise = lesson.exercises[index];
-    const userAnswer = document.getElementById(
-        `answer-${index}`
-    ).value;
-    const result = document.getElementById(
-        `result-${index}`
-    );
-    const correct = normalizeAnswer(userAnswer) ===
+    if (!exercise) return;
+    const answerInput = document.getElementById(`answer-${index}`);
+    const result = document.getElementById(`result-${index}`);
+    const correct =
+        normalizeAnswer(answerInput.value) ===
         normalizeAnswer(exercise.answer);
     if (correct) {
         result.textContent = "✓ Правильно! Отличная работа.";
         result.className = "answer-result correct";
     } else {
-        result.textContent = "Пока неверно. Проверь вычисления и попробуй ещё раз.";
+        result.textContent =
+            "Пока неверно. Проверь вычисления и попробуй ещё раз.";
         result.className = "answer-result incorrect";
     }
     saveDraft(index);
 }
 // ==========================================
-// СОХРАНЕНИЕ ЧЕРНОВИКОВ
+// СОХРАНЕНИЕ РЕШЕНИЙ
 // ==========================================
 function saveDraft(index) {
-    const topic = currentLevel.topics.find(
-        item => lessonsData[item]
-    );
-    const key = `math-academy-${topic}-${index}`;
-    const solution = document.getElementById(
-        `solution-${index}`
-    ).value;
-    const answer = document.getElementById(
-        `answer-${index}`
-    ).value;
+    if (!currentLessonTopic) return;
+    const lesson = lessonsData[currentLessonTopic];
+    if (!lesson) return;
+    const key = `math-academy-${lesson.title}-${index}`;
+    const solutionInput = document.getElementById(`solution-${index}`);
+    const answerInput = document.getElementById(`answer-${index}`);
+    if (!solutionInput || !answerInput) return;
+    const solution = solutionInput.value;
+    const answer = answerInput.value;
     localStorage.setItem(key, JSON.stringify({
         solution,
         answer
     }));
 }
+// ==========================================
+// ВОССТАНОВЛЕНИЕ ЧЕРНОВИКОВ
+// ==========================================
 function restoreDrafts(lesson) {
     lesson.exercises.forEach((exercise, index) => {
         const key = `math-academy-${lesson.title}-${index}`;
         const saved = localStorage.getItem(key);
         if (!saved) return;
-        const draft = JSON.parse(saved);
-        document.getElementById(`solution-${index}`).value =
-            draft.solution || "";
-        document.getElementById(`answer-${index}`).value =
-            draft.answer || "";
+        try {
+            const draft = JSON.parse(saved);
+            document.getElementById(`solution-${index}`).value =
+                draft.solution || "";
+            document.getElementById(`answer-${index}`).value =
+                draft.answer || "";
+        } catch (error) {
+            console.error("Ошибка восстановления черновика:", error);
+        }
     });
     lesson.exercises.forEach((exercise, index) => {
         document.getElementById(`solution-${index}`)
@@ -279,7 +329,7 @@ function restoreDrafts(lesson) {
     });
 }
 // ==========================================
-// НАВИГАЦИЯ
+// ГЛАВНАЯ СТРАНИЦА
 // ==========================================
 function showHome() {
     app.innerHTML = "";
@@ -287,11 +337,23 @@ function showHome() {
         behavior: "smooth"
     });
 }
-window.openFaculty = function(name) {
-    const faculty = academyData.find(item => item.name === name);
-    if (faculty) showFaculty(faculty.id);
+// ==========================================
+// СОВМЕСТИМОСТЬ С КНОПКАМИ INDEX.HTML
+// ==========================================
+window.openFaculty = function(value) {
+    showFaculty(value);
 };
+window.showFaculty = showFaculty;
+window.showLevel = showLevel;
+window.openTopic = openTopic;
+window.showFaculties = showFaculties;
+window.showLessonSection = showLessonSection;
+window.checkAnswer = checkAnswer;
+window.showHome = showHome;
 // ==========================================
 // ЗАПУСК
 // ==========================================
 console.log("MATH ACADEMY запущена!");
+if (checkData()) {
+    console.log("Факультеты и уроки загружены.");
+}
