@@ -10,11 +10,7 @@ app.id = "academyApp";
 app.className = "academy-app";
 
 if (!app.parentElement) {
-    const main = document.querySelector("main");
-
-    if (main) {
-        main.appendChild(app);
-    }
+    document.querySelector("main")?.appendChild(app);
 }
 
 let currentFaculty = null;
@@ -22,6 +18,18 @@ let currentLevel = null;
 let currentLessonTopic = null;
 let currentLessonMode = null;
 let currentLesson = null;
+
+const loadedLessonFiles = {};
+
+const gradeFiles = {
+    "5 класс": "grade5.js",
+    "6 класс": "grade6.js",
+    "7 класс": "grade7.js",
+    "8 класс": "grade8.js",
+    "9 класс": "grade9.js",
+    "10 класс": "grade10.js",
+    "11 класс": "grade11.js"
+};
 
 // ==========================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -43,7 +51,6 @@ function scrollToApp() {
 
 function getLevelIndex() {
     if (!currentFaculty || !currentLevel) return 0;
-
     return currentFaculty.levels.indexOf(currentLevel);
 }
 
@@ -51,7 +58,7 @@ function getStorage(key) {
     try {
         return localStorage.getItem(key);
     } catch (error) {
-        console.error("Ошибка чтения localStorage:", error);
+        console.error(error);
         return null;
     }
 }
@@ -60,8 +67,13 @@ function setStorage(key, value) {
     try {
         localStorage.setItem(key, value);
     } catch (error) {
-        console.error("Ошибка сохранения:", error);
+        console.error(error);
     }
+}
+
+function getCurrentLessonPack() {
+    if (!window.mathAcademyLessonPacks) return {};
+    return window.mathAcademyLessonPacks[currentLevel?.name] || {};
 }
 
 // ==========================================
@@ -80,6 +92,58 @@ function checkData() {
     }
 
     return true;
+}
+
+// ==========================================
+// ЗАГРУЗКА ФАЙЛОВ КЛАССОВ
+// ==========================================
+
+function loadGradeLessons(levelName) {
+    const fileName = gradeFiles[levelName];
+
+    if (!fileName || currentFaculty?.id !== "algebra") {
+        return Promise.resolve();
+    }
+
+    if (loadedLessonFiles[levelName]) {
+        return loadedLessonFiles[levelName];
+    }
+
+    loadedLessonFiles[levelName] = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+
+        script.src = `./lessons/algebra/${fileName}`;
+        script.onload = resolve;
+
+        script.onerror = () => {
+            delete loadedLessonFiles[levelName];
+            reject(new Error(`Не удалось загрузить ${fileName}`));
+        };
+
+        document.head.appendChild(script);
+    });
+
+    return loadedLessonFiles[levelName];
+}
+
+// ==========================================
+// ПОЛУЧЕНИЕ УРОКА
+// ==========================================
+
+function getLesson(topic) {
+    const pack = getCurrentLessonPack();
+
+    // Сначала ищем урок в отдельном файле класса.
+    if (pack && pack[topic]) {
+        return pack[topic];
+    }
+
+    // Затем проверяем старую базу lessons.js.
+    if (typeof lessonsData !== "undefined" && lessonsData[topic]) {
+        return lessonsData[topic];
+    }
+
+    return null;
 }
 
 // ==========================================
@@ -107,9 +171,7 @@ function showFaculties() {
                 <article class="academy-card faculty-item">
                     <h3>${escapeHTML(faculty.name)}</h3>
                     <p>${escapeHTML(faculty.description)}</p>
-
-                    <button
-                        class="primary-button"
+                    <button class="primary-button"
                         onclick="showFaculty('${escapeHTML(faculty.id)}')">
                         Открыть →
                     </button>
@@ -122,7 +184,7 @@ function showFaculties() {
 }
 
 // ==========================================
-// ВЫБОР ФАКУЛЬТЕТА
+// ФАКУЛЬТЕТ
 // ==========================================
 
 function showFaculty(value) {
@@ -132,15 +194,7 @@ function showFaculty(value) {
         item.id === value || item.name === value
     );
 
-    if (!currentFaculty) {
-        app.innerHTML = `
-            <h2>Факультет не найден</h2>
-            <button class="back-button" onclick="showFaculties()">
-                ← Назад
-            </button>
-        `;
-        return;
-    }
+    if (!currentFaculty) return;
 
     currentLevel = null;
     currentLessonTopic = null;
@@ -160,10 +214,8 @@ function showFaculty(value) {
 
         <div class="level-list">
             ${currentFaculty.levels.map((level, index) => `
-                <button
-                    class="level-card level-item"
+                <button class="level-card level-item"
                     onclick="showLevel(${index})">
-
                     <span>${escapeHTML(level.name)}</span>
                     <span>Открыть →</span>
                 </button>
@@ -175,7 +227,7 @@ function showFaculty(value) {
 }
 
 // ==========================================
-// ВЫБОР КЛАССА / УРОВНЯ
+// КЛАСС / УРОВЕНЬ
 // ==========================================
 
 function showLevel(index) {
@@ -190,8 +242,7 @@ function showLevel(index) {
     currentLesson = null;
 
     app.innerHTML = `
-        <button
-            class="back-button"
+        <button class="back-button"
             onclick="showFaculty('${escapeHTML(currentFaculty.id)}')">
             ← Назад
         </button>
@@ -204,14 +255,11 @@ function showLevel(index) {
 
         <div class="topic-list">
             ${currentLevel.topics.map((topic, index) => `
-                <button
-                    class="topic-card topic-item"
+                <button class="topic-card topic-item"
                     onclick="openTopic(${index})">
-
                     <span class="topic-number">
                         ${String(index + 1).padStart(2, "0")}
                     </span>
-
                     <span>${escapeHTML(topic)}</span>
                     <span>→</span>
                 </button>
@@ -226,46 +274,68 @@ function showLevel(index) {
 // ОТКРЫТИЕ ТЕМЫ
 // ==========================================
 
-function openTopic(index) {
+async function openTopic(index) {
     if (!currentLevel) return;
 
     const topic = currentLevel.topics[index];
-
     if (!topic) return;
 
     currentLessonTopic = topic;
     currentLessonMode = null;
+    currentLesson = null;
 
-    const lesson = lessonsData[topic];
+    app.innerHTML = `
+        <div class="academy-header">
+            <p class="eyebrow">ЗАГРУЗКА</p>
+            <h2>${escapeHTML(topic)}</h2>
+            <p>Подготавливаем учебные материалы...</p>
+        </div>
+    `;
 
-    if (!lesson) {
+    try {
+        await loadGradeLessons(currentLevel.name);
+
+        const lesson = getLesson(topic);
+
+        if (!lesson) {
+            app.innerHTML = `
+                <button class="back-button"
+                    onclick="showLevel(${getLevelIndex()})">
+                    ← К темам
+                </button>
+
+                <div class="academy-header">
+                    <h2>${escapeHTML(topic)}</h2>
+                    <div class="empty-state">
+                        <h3>Материалы готовятся</h3>
+                        <p>Урок пока находится в разработке.</p>
+                    </div>
+                </div>
+            `;
+
+            scrollToApp();
+            return;
+        }
+
+        currentLesson = lesson;
+        renderLesson(lesson);
+
+    } catch (error) {
+        console.error(error);
+
         app.innerHTML = `
-            <button
-                class="back-button"
+            <button class="back-button"
                 onclick="showLevel(${getLevelIndex()})">
                 ← К темам
             </button>
 
-            <div class="academy-header">
-                <p class="eyebrow">${escapeHTML(currentFaculty.name)}</p>
-                <h2>${escapeHTML(topic)}</h2>
-
-                <div class="empty-state">
-                    <h3>Материалы готовятся</h3>
-                    <p>
-                        Этот урок пока находится в разработке.
-                        Он появится здесь после подготовки материалов.
-                    </p>
-                </div>
+            <div class="empty-state">
+                <h3>Не удалось загрузить урок</h3>
+                <p>Проверь, создан ли файл класса в папке lessons/algebra.</p>
+                <p>${escapeHTML(error.message)}</p>
             </div>
         `;
-
-        scrollToApp();
-        return;
     }
-
-    currentLesson = lesson;
-    renderLesson(lesson);
 }
 
 // ==========================================
@@ -276,8 +346,7 @@ function renderLesson(lesson) {
     currentLessonMode = null;
 
     app.innerHTML = `
-        <button
-            class="back-button"
+        <button class="back-button"
             onclick="showLevel(${getLevelIndex()})">
             ← К темам
         </button>
@@ -287,45 +356,30 @@ function renderLesson(lesson) {
                 ${escapeHTML(currentFaculty.name)}
                 / ${escapeHTML(currentLevel.name)}
             </p>
-
             <h2>${escapeHTML(lesson.title)}</h2>
             <p>${escapeHTML(lesson.description)}</p>
         </div>
 
         <div class="mode-grid">
-
-            <button
-                class="mode-card"
-                onclick="openLessonMode('theory')">
-
+            <button class="mode-card" onclick="openLessonMode('theory')">
                 <h3>📖 Теория</h3>
-                <p>Изучай правила, формулы и разобранные примеры.</p>
+                <p>Правила, формулы и разобранные примеры.</p>
             </button>
 
-            <button
-                class="mode-card"
-                onclick="openLessonMode('practice')">
-
+            <button class="mode-card" onclick="openLessonMode('practice')">
                 <h3>✏️ Практика</h3>
-                <p>Решай задачи и проверяй свои ответы.</p>
+                <p>Самостоятельные задания.</p>
             </button>
 
-            <button
-                class="mode-card"
-                onclick="openLessonMode('exam')">
-
+            <button class="mode-card" onclick="openLessonMode('exam')">
                 <h3>🎓 Экзамен</h3>
-                <p>Проверь свои знания без подсказок.</p>
+                <p>Проверка знаний без подсказок.</p>
             </button>
 
-            <button
-                class="mode-card"
-                onclick="openLessonMode('advanced')">
-
+            <button class="mode-card" onclick="openLessonMode('advanced')">
                 <h3>🚀 Продвинутый</h3>
-                <p>Попробуй более сложные математические задачи.</p>
+                <p>Задачи повышенной сложности.</p>
             </button>
-
         </div>
     `;
 
@@ -333,7 +387,7 @@ function renderLesson(lesson) {
 }
 
 // ==========================================
-// ОТКРЫТИЕ РЕЖИМА
+// РЕЖИМЫ ОБУЧЕНИЯ
 // ==========================================
 
 function openLessonMode(mode) {
@@ -341,36 +395,16 @@ function openLessonMode(mode) {
 
     currentLessonMode = mode;
 
-    switch (mode) {
-        case "theory":
-            renderTheory(currentLesson);
-            break;
-
-        case "practice":
-            renderPractice(currentLesson);
-            break;
-
-        case "exam":
-            renderExam(currentLesson);
-            break;
-
-        case "advanced":
-            renderAdvanced(currentLesson);
-            break;
-
-        default:
-            renderLesson(currentLesson);
-    }
+    if (mode === "theory") renderTheory(currentLesson);
+    else if (mode === "practice") renderPractice(currentLesson);
+    else if (mode === "exam") renderExam(currentLesson);
+    else if (mode === "advanced") renderAdvanced(currentLesson);
+    else renderLesson(currentLesson);
 }
-
-// ==========================================
-// ШАПКА РЕЖИМА
-// ==========================================
 
 function renderModeHeader(title, description) {
     return `
-        <button
-            class="back-button"
+        <button class="back-button"
             onclick="renderLesson(currentLesson)">
             ← К режимам обучения
         </button>
@@ -384,77 +418,47 @@ function renderModeHeader(title, description) {
 }
 
 // ==========================================
-// РЕЖИМ 1 — ТЕОРИЯ
+// ТЕОРИЯ
 // ==========================================
 
 function renderTheory(lesson) {
-    const theory = Array.isArray(lesson.theory)
-        ? lesson.theory
-        : [];
-
-    const examples = Array.isArray(lesson.examples)
-        ? lesson.examples
-        : [];
-
-    const theoryHTML = theory.map(item => `
-        <article class="theory-card">
-            <h3>${escapeHTML(item.heading)}</h3>
-
-            <p>${escapeHTML(item.text).replace(/\n/g, "<br>")}</p>
-
-            ${item.formula ? `
-                <div class="formula">
-                    ${escapeHTML(item.formula).replace(/\n/g, "<br>")}
-                </div>
-            ` : ""}
-        </article>
-    `).join("");
-
-    const examplesHTML = examples.map((example, index) => `
-        <article class="example-card">
-            <p class="example-number">ПРИМЕР ${index + 1}</p>
-
-            <h3>${escapeHTML(example.question)}</h3>
-
-            <details>
-                <summary>Показать решение</summary>
-                <p class="example-solution">
-                    ${escapeHTML(example.solution).replace(/\n/g, "<br>")}
-                </p>
-
-                ${example.answer ? `
-                    <p class="example-answer">
-                        Ответ: ${escapeHTML(example.answer)}
-                    </p>
-                ` : ""}
-            </details>
-        </article>
-    `).join("");
+    const theory = lesson.theory || [];
+    const examples = lesson.examples || [];
 
     app.innerHTML = `
-        ${renderModeHeader(
-            "Теория",
-            "Изучи материал и разбери примеры."
-        )}
+        ${renderModeHeader("Теория", "Изучи материал и разбери примеры.")}
 
         <section class="lesson-section">
             <h2>Основной материал</h2>
 
-            ${theoryHTML || `
-                <div class="empty-state">
-                    <p>Теоретический материал пока не добавлен.</p>
-                </div>
-            `}
+            ${theory.map(item => `
+                <article class="theory-card">
+                    <h3>${escapeHTML(item.heading)}</h3>
+                    <p>${escapeHTML(item.text).replace(/\n/g, "<br>")}</p>
+
+                    ${item.formula ? `
+                        <div class="formula">
+                            ${escapeHTML(item.formula).replace(/\n/g, "<br>")}
+                        </div>
+                    ` : ""}
+                </article>
+            `).join("") || '<div class="empty-state">Материал готовится.</div>'}
         </section>
 
         <section class="lesson-section">
             <h2>Разобранные примеры</h2>
 
-            ${examplesHTML || `
-                <div class="empty-state">
-                    <p>Примеры пока не добавлены.</p>
-                </div>
-            `}
+            ${examples.map((item, index) => `
+                <article class="example-card">
+                    <p class="example-number">ПРИМЕР ${index + 1}</p>
+                    <h3>${escapeHTML(item.question)}</h3>
+                    <details>
+                        <summary>Показать решение</summary>
+                        <p>${escapeHTML(item.solution).replace(/\n/g, "<br>")}</p>
+                        ${item.answer ? `<p>Ответ: ${escapeHTML(item.answer)}</p>` : ""}
+                    </details>
+                </article>
+            `).join("") || '<div class="empty-state">Примеры готовятся.</div>'}
         </section>
     `;
 
@@ -462,45 +466,27 @@ function renderTheory(lesson) {
 }
 
 // ==========================================
-// ПОЛУЧЕНИЕ ЗАДАНИЙ
+// ЧЕРНОВИКИ
 // ==========================================
 
 function getExercises(lesson) {
-    return Array.isArray(lesson.exercises)
-        ? lesson.exercises
-        : [];
+    return Array.isArray(lesson.exercises) ? lesson.exercises : [];
 }
-
-// ==========================================
-// СОХРАНЕНИЕ ЧЕРНОВИКОВ
-// ==========================================
 
 function getDraftKey(mode, index) {
-    return `math-academy-${currentLessonTopic}-${mode}-${index}`;
+    return `math-academy-${currentLevel?.name}-${currentLessonTopic}-${mode}-${index}`;
 }
 
-function saveDraft(index, mode = "practice") {
-    if (!currentLessonTopic || !currentLesson) return;
+function saveDraft(index, mode) {
+    const solution = document.getElementById(`${mode}-solution-${index}`);
+    const answer = document.getElementById(`${mode}-answer-${index}`);
 
-    const solutionInput = document.getElementById(
-        `${mode}-solution-${index}`
-    );
+    if (!solution || !answer) return;
 
-    const answerInput = document.getElementById(
-        `${mode}-answer-${index}`
-    );
-
-    if (!solutionInput || !answerInput) return;
-
-    const draft = {
-        solution: solutionInput.value,
-        answer: answerInput.value
-    };
-
-    setStorage(
-        getDraftKey(mode, index),
-        JSON.stringify(draft)
-    );
+    setStorage(getDraftKey(mode, index), JSON.stringify({
+        solution: solution.value,
+        answer: answer.value
+    }));
 }
 
 function restoreDrafts(exercises, mode) {
@@ -511,51 +497,23 @@ function restoreDrafts(exercises, mode) {
             try {
                 const draft = JSON.parse(saved);
 
-                const solutionInput = document.getElementById(
-                    `${mode}-solution-${index}`
-                );
+                const solution = document.getElementById(`${mode}-solution-${index}`);
+                const answer = document.getElementById(`${mode}-answer-${index}`);
 
-                const answerInput = document.getElementById(
-                    `${mode}-answer-${index}`
-                );
-
-                if (solutionInput) {
-                    solutionInput.value = draft.solution || "";
-                }
-
-                if (answerInput) {
-                    answerInput.value = draft.answer || "";
-                }
+                if (solution) solution.value = draft.solution || "";
+                if (answer) answer.value = draft.answer || "";
             } catch (error) {
-                console.error("Ошибка восстановления:", error);
+                console.error(error);
             }
         }
 
-        const solutionInput = document.getElementById(
-            `${mode}-solution-${index}`
-        );
+        document.getElementById(`${mode}-solution-${index}`)
+            ?.addEventListener("input", () => saveDraft(index, mode));
 
-        const answerInput = document.getElementById(
-            `${mode}-answer-${index}`
-        );
-
-        if (solutionInput) {
-            solutionInput.addEventListener("input", () => {
-                saveDraft(index, mode);
-            });
-        }
-
-        if (answerInput) {
-            answerInput.addEventListener("input", () => {
-                saveDraft(index, mode);
-            });
-        }
+        document.getElementById(`${mode}-answer-${index}`)
+            ?.addEventListener("input", () => saveDraft(index, mode));
     });
 }
-
-// ==========================================
-// НОРМАЛИЗАЦИЯ ОТВЕТОВ
-// ==========================================
 
 function normalizeAnswer(value) {
     return String(value ?? "")
@@ -566,75 +524,65 @@ function normalizeAnswer(value) {
 }
 
 // ==========================================
-// РЕЖИМ 2 — ПРАКТИКА
+// КАРТОЧКА ЗАДАНИЯ
+// ==========================================
+
+function renderExerciseCard(exercise, index, mode, showCheck = true) {
+    return `
+        <article class="exercise-card">
+            <p class="example-number">ЗАДАНИЕ ${index + 1}</p>
+            <h3>${escapeHTML(exercise.question)}</h3>
+
+            <label for="${mode}-solution-${index}">Твоё решение:</label>
+            <textarea
+                class="solution-input"
+                id="${mode}-solution-${index}"
+                placeholder="Распиши решение полностью..."
+            ></textarea>
+
+            <label for="${mode}-answer-${index}">Итоговый ответ:</label>
+            <input
+                class="answer-input"
+                id="${mode}-answer-${index}"
+                type="text"
+                placeholder="Введи ответ"
+            >
+
+            ${showCheck ? `
+                <button class="check-button"
+                    onclick="checkAnswer(${index}, '${mode}')">
+                    Проверить ответ
+                </button>
+            ` : ""}
+
+            <p id="${mode}-result-${index}" class="answer-result"></p>
+
+            ${exercise.explanation ? `
+                <details>
+                    <summary>Посмотреть объяснение</summary>
+                    <p>${escapeHTML(exercise.explanation)}</p>
+                </details>
+            ` : ""}
+        </article>
+    `;
+}
+
+// ==========================================
+// ПРАКТИКА
 // ==========================================
 
 function renderPractice(lesson) {
     const exercises = getExercises(lesson);
 
-    const exercisesHTML = exercises.map((exercise, index) => `
-        <article class="exercise-card">
-
-            <p class="example-number">
-                ЗАДАНИЕ ${index + 1}
-            </p>
-
-            <h3>${escapeHTML(exercise.question)}</h3>
-
-            <label for="practice-solution-${index}">
-                Твоё решение:
-            </label>
-
-            <textarea
-                class="solution-input"
-                id="practice-solution-${index}"
-                placeholder="Распиши решение полностью..."
-            ></textarea>
-
-            <label for="practice-answer-${index}">
-                Итоговый ответ:
-            </label>
-
-            <input
-                class="answer-input"
-                id="practice-answer-${index}"
-                type="text"
-                placeholder="Введи ответ"
-            >
-
-            <button
-                class="check-button"
-                onclick="checkAnswer(${index}, 'practice')">
-                Проверить ответ
-            </button>
-
-            <p
-                id="practice-result-${index}"
-                class="answer-result">
-            </p>
-
-            <details>
-                <summary>Посмотреть объяснение</summary>
-                <p>
-                    ${escapeHTML(exercise.explanation || "Объяснение пока не добавлено.")}
-                </p>
-            </details>
-
-        </article>
-    `).join("");
-
     app.innerHTML = `
         ${renderModeHeader(
             "Практика",
-            "Решай самостоятельно. Записывай ход решения и итоговый ответ."
+            "Решай самостоятельно. Записывай ход решения и ответ."
         )}
 
-        ${exercises.length ? exercisesHTML : `
-            <div class="empty-state">
-                <h3>Задания пока не добавлены</h3>
-                <p>Практические материалы появятся здесь позже.</p>
-            </div>
-        `}
+        ${exercises.map((item, index) =>
+            renderExerciseCard(item, index, "practice")
+        ).join("") || '<div class="empty-state">Задания готовятся.</div>'}
     `;
 
     restoreDrafts(exercises, "practice");
@@ -642,28 +590,19 @@ function renderPractice(lesson) {
 }
 
 // ==========================================
-// РЕЖИМ 3 — ЭКЗАМЕН
+// ЭКЗАМЕН
 // ==========================================
 
 function renderExam(lesson) {
-    const exam = Array.isArray(lesson.exam)
-        ? lesson.exam
-        : [];
+    const exam = Array.isArray(lesson.exam) ? lesson.exam : [];
 
     if (!exam.length) {
         app.innerHTML = `
-            ${renderModeHeader(
-                "Экзамен",
-                "Проверь, насколько хорошо ты усвоил тему."
-            )}
+            ${renderModeHeader("Экзамен", "Проверь свои знания.")}
 
             <div class="empty-state">
                 <h3>Экзамен готовится</h3>
-                <p>
-                    Для этой темы пока нет отдельного экзамена.
-                    Мы добавим задания и систему подсчёта баллов
-                    после подготовки экзаменационного материала.
-                </p>
+                <p>Экзаменационные задания появятся здесь позже.</p>
             </div>
         `;
 
@@ -671,48 +610,10 @@ function renderExam(lesson) {
         return;
     }
 
-    const examHTML = exam.map((exercise, index) => `
-        <article class="exercise-card">
-
-            <p class="example-number">
-                ВОПРОС ${index + 1}
-            </p>
-
-            <h3>${escapeHTML(exercise.question)}</h3>
-
-            <label for="exam-solution-${index}">
-                Решение:
-            </label>
-
-            <textarea
-                class="solution-input"
-                id="exam-solution-${index}"
-                placeholder="Запиши ход решения..."
-            ></textarea>
-
-            <label for="exam-answer-${index}">
-                Ответ:
-            </label>
-
-            <input
-                class="answer-input"
-                id="exam-answer-${index}"
-                type="text"
-                placeholder="Введи ответ"
-            >
-
-            <p
-                id="exam-result-${index}"
-                class="answer-result">
-            </p>
-
-        </article>
-    `).join("");
-
     app.innerHTML = `
         ${renderModeHeader(
             "Экзамен",
-            "Реши все задания без подсказок. После завершения получишь результат."
+            "Реши задания без подсказок. После завершения получишь результат."
         )}
 
         <div class="exam-instructions">
@@ -720,11 +621,11 @@ function renderExam(lesson) {
             <p>Каждое задание оценивается в 1 балл.</p>
         </div>
 
-        ${examHTML}
+        ${exam.map((item, index) =>
+            renderExerciseCard(item, index, "exam", false)
+        ).join("")}
 
-        <button
-            class="submit-button"
-            onclick="finishExam()">
+        <button class="submit-button" onclick="finishExam()">
             Завершить экзамен
         </button>
 
@@ -734,46 +635,25 @@ function renderExam(lesson) {
     scrollToApp();
 }
 
-// ==========================================
-// ЗАВЕРШЕНИЕ ЭКЗАМЕНА
-// ==========================================
-
 function finishExam() {
-    if (!currentLesson) return;
-
-    const exam = Array.isArray(currentLesson.exam)
-        ? currentLesson.exam
-        : [];
-
+    const exam = currentLesson?.exam || [];
     if (!exam.length) return;
 
     let correct = 0;
     let answered = 0;
 
     exam.forEach((exercise, index) => {
-        const answerInput = document.getElementById(
-            `exam-answer-${index}`
-        );
+        const input = document.getElementById(`exam-answer-${index}`);
+        const result = document.getElementById(`exam-result-${index}`);
+        const answer = input?.value || "";
 
-        const result = document.getElementById(
-            `exam-result-${index}`
-        );
-
-        const userAnswer = answerInput
-            ? answerInput.value
-            : "";
+        if (answer.trim()) answered++;
 
         const isCorrect =
-            normalizeAnswer(userAnswer) ===
-            normalizeAnswer(exercise.answer);
-
-        if (userAnswer.trim()) {
-            answered++;
-        }
+            normalizeAnswer(answer) === normalizeAnswer(exercise.answer);
 
         if (isCorrect) {
             correct++;
-
             result.textContent = "✓ Верно";
             result.className = "answer-result correct";
         } else {
@@ -782,130 +662,44 @@ function finishExam() {
         }
     });
 
-    const percentage = Math.round(
-        correct / exam.length * 100
-    );
+    const percentage = Math.round(correct / exam.length * 100);
 
-    const summary = document.getElementById("exam-summary");
-
-    summary.innerHTML = `
+    document.getElementById("exam-summary").innerHTML = `
         <div class="card exam-result-card">
             <h2>Результат экзамена</h2>
-
-            <p>
-                Правильных ответов:
-                <strong>${correct} из ${exam.length}</strong>
-            </p>
-
-            <p>
-                Отвечено заданий:
-                <strong>${answered} из ${exam.length}</strong>
-            </p>
-
+            <p>Правильных ответов: <strong>${correct} из ${exam.length}</strong></p>
+            <p>Отвечено заданий: <strong>${answered} из ${exam.length}</strong></p>
             <h3>${percentage}%</h3>
-
-            <p>
-                ${percentage >= 90
-                    ? "Отличный результат!"
-                    : percentage >= 70
-                        ? "Хорошая работа!"
-                        : percentage >= 50
-                            ? "Есть над чем поработать."
-                            : "Стоит повторить теорию и попробовать ещё раз."}
-            </p>
+            <p>${percentage >= 90
+                ? "Отличный результат!"
+                : percentage >= 70
+                    ? "Хорошая работа!"
+                    : percentage >= 50
+                        ? "Есть над чем поработать."
+                        : "Стоит повторить теорию и попробовать ещё раз."}</p>
         </div>
     `;
 
-    summary.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("exam-summary")
+        .scrollIntoView({ behavior: "smooth" });
 }
 
 // ==========================================
-// РЕЖИМ 4 — ПРОДВИНУТЫЙ
+// ПРОДВИНУТЫЙ УРОВЕНЬ
 // ==========================================
 
 function renderAdvanced(lesson) {
-    const advanced = Array.isArray(lesson.advanced)
-        ? lesson.advanced
-        : [];
-
-    if (!advanced.length) {
-        app.innerHTML = `
-            ${renderModeHeader(
-                "Продвинутый уровень",
-                "Задачи повышенной сложности для углублённого изучения."
-            )}
-
-            <div class="empty-state">
-                <h3>Продвинутые задачи готовятся</h3>
-                <p>
-                    Для этой темы пока нет отдельного набора
-                    сложных заданий. Он будет добавлен позже.
-                </p>
-            </div>
-        `;
-
-        scrollToApp();
-        return;
-    }
-
-    const advancedHTML = advanced.map((exercise, index) => `
-        <article class="exercise-card">
-
-            <p class="example-number">
-                СЛОЖНАЯ ЗАДАЧА ${index + 1}
-            </p>
-
-            <h3>${escapeHTML(exercise.question)}</h3>
-
-            <label for="advanced-solution-${index}">
-                Полное решение:
-            </label>
-
-            <textarea
-                class="solution-input"
-                id="advanced-solution-${index}"
-                placeholder="Распиши решение..."
-            ></textarea>
-
-            <label for="advanced-answer-${index}">
-                Итоговый ответ:
-            </label>
-
-            <input
-                class="answer-input"
-                id="advanced-answer-${index}"
-                type="text"
-                placeholder="Введи ответ"
-            >
-
-            <button
-                class="check-button"
-                onclick="checkAnswer(${index}, 'advanced')">
-                Проверить ответ
-            </button>
-
-            <p
-                id="advanced-result-${index}"
-                class="answer-result">
-            </p>
-
-            ${exercise.explanation ? `
-                <details>
-                    <summary>Показать решение</summary>
-                    <p>${escapeHTML(exercise.explanation)}</p>
-                </details>
-            ` : ""}
-
-        </article>
-    `).join("");
+    const advanced = Array.isArray(lesson.advanced) ? lesson.advanced : [];
 
     app.innerHTML = `
         ${renderModeHeader(
             "Продвинутый уровень",
-            "Задачи для тех, кто хочет выйти за рамки стандартной программы."
+            "Задачи повышенной сложности."
         )}
 
-        ${advancedHTML}
+        ${advanced.map((item, index) =>
+            renderExerciseCard(item, index, "advanced")
+        ).join("") || '<div class="empty-state">Продвинутые задачи готовятся.</div>'}
     `;
 
     restoreDrafts(advanced, "advanced");
@@ -919,41 +713,26 @@ function renderAdvanced(lesson) {
 function checkAnswer(index, mode = "practice") {
     if (!currentLesson) return;
 
-    let exercises = [];
-
-    if (mode === "practice") {
-        exercises = getExercises(currentLesson);
-    } else if (mode === "advanced") {
-        exercises = Array.isArray(currentLesson.advanced)
-            ? currentLesson.advanced
-            : [];
-    }
+    const exercises = mode === "advanced"
+        ? (currentLesson.advanced || [])
+        : getExercises(currentLesson);
 
     const exercise = exercises[index];
-
     if (!exercise) return;
 
-    const answerInput = document.getElementById(
-        `${mode}-answer-${index}`
-    );
+    const input = document.getElementById(`${mode}-answer-${index}`);
+    const result = document.getElementById(`${mode}-result-${index}`);
 
-    const result = document.getElementById(
-        `${mode}-result-${index}`
-    );
-
-    if (!answerInput || !result) return;
+    if (!input || !result) return;
 
     const correct =
-        normalizeAnswer(answerInput.value) ===
-        normalizeAnswer(exercise.answer);
+        normalizeAnswer(input.value) === normalizeAnswer(exercise.answer);
 
     if (correct) {
         result.textContent = "✓ Правильно! Отличная работа.";
         result.className = "answer-result correct";
     } else {
-        result.textContent =
-            "Пока неверно. Проверь вычисления и попробуй ещё раз.";
-
+        result.textContent = "✗ Пока неверно. Проверь вычисления и попробуй ещё раз.";
         result.className = "answer-result incorrect";
     }
 
@@ -973,11 +752,8 @@ function showHome() {
 
     app.innerHTML = "";
 
-    const home = document.getElementById("home");
-
-    if (home) {
-        home.scrollIntoView({ behavior: "smooth" });
-    }
+    document.getElementById("home")
+        ?.scrollIntoView({ behavior: "smooth" });
 }
 
 // ==========================================
@@ -990,7 +766,6 @@ window.showLevel = showLevel;
 window.openTopic = openTopic;
 window.showFaculties = showFaculties;
 window.showHome = showHome;
-
 window.renderLesson = renderLesson;
 window.openLessonMode = openLessonMode;
 window.showLessonSection = function() {};
